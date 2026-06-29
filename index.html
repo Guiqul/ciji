@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#176b52">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="词记">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>词记</title>
+  <link rel="stylesheet" href="./styles.css?v=4">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+  <script src="./app.js?v=4" defer></script>
+</head>
+<body>
+  <main class="app">
+    <section class="home view active" id="homeView">
+      <header class="hero">
+        <div>
+          <p class="kicker">考研英语一</p>
+          <h1>词记</h1>
+        </div>
+        <div class="date-card">
+          <label for="importDate">上传日期</label>
+          <input id="importDate" type="date">
+        </div>
+      </header>
+
+      <section class="upload-panel">
+        <label class="upload-zone" for="imageInput">
+          <input id="imageInput" type="file" accept="image/*">
+          <span>拖拽图片到这里，或点击上传</span>
+          <small id="ocrStatus">默认按上方日期归档，识别后先校对，再导入总词库。</small>
+        </label>
+        <textarea id="ocrText" rows="5" placeholder="OCR 识别出的单词会出现在这里，可手动校对后点击导入。"></textarea>
+        <button class="primary" id="commitOcrBtn" type="button">确认导入识别结果</button>
+      </section>
+
+      <section class="data-panel">
+        <button class="small-btn" id="exportAllBtn" type="button">导出全部数据</button>
+        <label class="small-btn import-backup" for="importBackupInput">
+          导入备份
+          <input id="importBackupInput" type="file" accept=".json,application/json">
+        </label>
+        <span id="backupStatus"></span>
+      </section>
+
+      <nav class="module-grid" aria-label="功能入口">
+        <button class="module-card" data-go="review" type="button">
+          <strong>手写词单复习</strong>
+          <span>按日期词单进入遮挡释义复习。</span>
+        </button>
+        <button class="module-card" data-go="gallery" type="button">
+          <strong>相册回看</strong>
+          <span>查看每天上传的原始照片。</span>
+        </button>
+        <button class="module-card" data-go="shuffle" type="button">
+          <strong>乱序复习</strong>
+          <span>打乱全词库，自动朗读。</span>
+        </button>
+        <button class="module-card" data-go="library" type="button">
+          <strong>总词库</strong>
+          <span>按释义、熟悉度、考频快速筛选。</span>
+        </button>
+        <button class="module-card wide" data-go="reading" type="button">
+          <strong>英一阅读巩固</strong>
+          <span>把当天词汇嵌进考研阅读风格文章和 5 道题。</span>
+        </button>
+      </nav>
+    </section>
+
+    <section class="study view" id="studyView">
+      <aside class="side-panel">
+        <div class="side-head">
+          <button class="back-btn" data-go="home" type="button">← 首页</button>
+          <div>
+            <p class="kicker" id="modeLabel">手写词单</p>
+            <h2 id="listTitle">今日词单</h2>
+          </div>
+        </div>
+        <div class="list-tools">
+          <input id="reviewDate" type="date">
+          <button class="small-btn" id="shuffleBtn" type="button">打乱</button>
+        </div>
+        <div class="word-list" id="wordList"></div>
+      </aside>
+
+      <section class="card-panel">
+        <header class="study-top">
+          <div>
+            <p class="kicker">遮挡释义 · 先回忆再确认</p>
+            <h2 id="cardTitle">开始复习</h2>
+          </div>
+          <div class="stats">
+            <span><strong id="dueCount">0</strong> 待复习</span>
+            <span><strong id="starCount">0</strong> 星标</span>
+            <span><strong id="knownCount">0</strong> 熟悉</span>
+          </div>
+        </header>
+
+        <article class="flashcard" id="flashcard">
+          <div class="badge-row">
+            <span class="freq-pill" id="freqPill">考频</span>
+            <span class="level-pill" id="levelPill">熟悉度</span>
+            <button class="audio-btn" id="speakBtn" type="button" title="朗读">▶</button>
+          </div>
+          <button class="word-button" id="wordButton" type="button">
+            <span id="cardWord">prudent</span>
+          </button>
+          <blockquote id="cardExample">A prudent learner reviews difficult words every day.</blockquote>
+          <section class="meaning-box hidden" id="meaningBox">
+            <p class="box-label">中文释义</p>
+            <p id="cardMeaning">谨慎的；审慎的</p>
+            <p class="box-label">词性延伸</p>
+            <p id="cardFamily">prudence n. 谨慎；prudently adv. 谨慎地</p>
+          </section>
+        </article>
+
+        <div class="actions">
+          <button class="danger" id="againBtn" type="button">不认识</button>
+          <button class="neutral" id="showBtn" type="button">显示中文</button>
+          <button class="primary" id="knowBtn" type="button">认识，下一个</button>
+          <button class="calm" id="masterBtn" type="button">很熟</button>
+        </div>
+      </section>
+    </section>
+
+    <section class="view simple-view" id="galleryView">
+      <header class="view-head">
+        <button class="back-btn" data-go="home" type="button">← 首页</button>
+        <div>
+          <p class="kicker">相册回看</p>
+          <h2>上传过的词单照片</h2>
+        </div>
+      </header>
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </section>
+
+    <section class="view simple-view" id="libraryView">
+      <header class="view-head">
+        <button class="back-btn" data-go="home" type="button">← 首页</button>
+        <div>
+          <p class="kicker">总词库</p>
+          <h2>全部单词筛选</h2>
+        </div>
+      </header>
+      <div class="library-tools">
+        <input id="librarySearch" type="search" placeholder="搜索单词、中文、词性">
+        <select id="meaningFilter">
+          <option value="all">全部释义</option>
+          <option value="with">带汉语词</option>
+          <option value="without">不带汉语词</option>
+        </select>
+        <select id="levelFilter">
+          <option value="all">全部熟悉度</option>
+          <option value="l1">一级</option>
+          <option value="l2">二级</option>
+          <option value="l3">三级</option>
+          <option value="star">星标</option>
+        </select>
+        <button class="small-btn" id="exportVocabBtn" type="button">导出总词库 CSV</button>
+        <button class="danger small-btn" id="deleteFilteredBtn" type="button">删除当前筛选词</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>单词</th><th>汉语</th><th>熟悉度</th><th>英一考频</th><th>日期</th><th>操作</th></tr>
+          </thead>
+          <tbody id="libraryBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="view simple-view" id="readingView">
+      <header class="view-head">
+        <button class="back-btn" data-go="home" type="button">← 首页</button>
+        <div>
+          <p class="kicker">英一阅读巩固</p>
+          <h2>用你的词生成阅读题</h2>
+        </div>
+      </header>
+      <div class="reading-tools">
+        <label>选择日期 <input id="readingDate" type="date"></label>
+        <button class="primary" id="generateReadingBtn" type="button">生成阅读和 5 道题</button>
+      </div>
+      <article class="reading-paper" id="readingPaper"></article>
+    </section>
+  </main>
+</body>
+</html>
